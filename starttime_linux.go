@@ -1,7 +1,9 @@
 package main
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"strconv"
 	"strings"
@@ -10,6 +12,9 @@ import (
 // processStartTime returns the 22nd field of /proc/<pid>/stat: the start time of the process in clock ticks since boot.
 func processStartTime(pid uint32) (uint64, error) {
 	data, err := os.ReadFile(fmt.Sprintf("/proc/%d/stat", pid))
+	if errors.Is(err, fs.ErrNotExist) {
+		return 0, fmt.Errorf("no process with PID %d", pid)
+	}
 	if err != nil {
 		return 0, err
 	}

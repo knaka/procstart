@@ -3,6 +3,8 @@
 package main
 
 import (
+	"bytes"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -21,6 +23,11 @@ func processStartTime(pid uint32) (uint64, error) {
 	// For the day and month names in English.
 	cmd.Env = append(os.Environ(), "LC_ALL=C")
 	out, err := cmd.Output()
+	// ps(1) exits with a non-zero status and prints nothing for a PID with no process.
+	var exitErr *exec.ExitError
+	if errors.As(err, &exitErr) && len(bytes.TrimSpace(out)) == 0 {
+		return 0, fmt.Errorf("no process with PID %d", pid)
+	}
 	if err != nil {
 		return 0, fmt.Errorf("ps(1) for PID %d on %s: %w", pid, runtime.GOOS, err)
 	}
