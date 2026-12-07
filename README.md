@@ -58,7 +58,7 @@ To give each invocation of mise an ID, `$INVOCATION_ID`, made of the PID of the 
 
    ```toml
    [tools."http:procstart"]
-   version = "0.9.1"
+   version = "0.9.2"
    url = 'https://github.com/knaka/procstart/releases/download/v{{ version }}/procstart-{{ os(macos="darwin") }}-{{ arch(x64="amd64") }}{{ os(macos=".tar.gz",linux=".tar.gz",windows=".zip") }}'
    ```
 
