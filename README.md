@@ -96,7 +96,7 @@ Why a script, and not `exec()` in `[env]`:
 - `INVOCATION_ID = '{{ mise_pid }}-{{ exec(command="procstart " ~ mise_pid) }}'` runs `procstart` each time mise loads its configuration, which `mise install` also does before `procstart` is installed. The command is not found, and mise fails, so it cannot even install `procstart`.
 - A script sourced with `tools = true` runs with the tools of mise on `$PATH`. Before `procstart` is installed, `command -v` fails, and the script leaves `$INVOCATION_ID` unset instead of failing.
 
-mise sources the script with Bash, so on Windows, Bash must be on `$PATH`, for example from Git for Windows or MSYS2.
+mise sources the script with Bash, whatever its shebang, so on Windows, it needs a POSIX Bash, such as that of Git for Windows or MSYS2. mise looks for Bash as it does for Bash tasks, also in the usual install locations not on `$PATH`, and `$MISE_BASH_PATH` names one to use. It never uses the WSL launcher, `C:\Windows\System32\bash.exe`. mise runs the script each time it computes the environment, so keep it fast and safe to run again; `procstart` starts quickly for this. See [`env._.source`](https://mise.jdx.dev/environments/#env-source) of the mise documentation.
 
 ## License
 
