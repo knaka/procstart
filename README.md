@@ -16,8 +16,16 @@ On Unix, `ps -o lstart= -p <pid>` gives the start time. On Windows, there was no
 
 ## Install
 
+With Go:
+
 ```console
 $ go install github.com/knaka/procstart@latest
+```
+
+Or with [mise](https://mise.jdx.dev/), from the binaries on the [releases](https://github.com/knaka/procstart/releases) page:
+
+```console
+$ mise use -g packslip:github.com/knaka/procstart
 ```
 
 ## Usage
@@ -57,9 +65,8 @@ To give each invocation of mise an ID, `$INVOCATION_ID`, made of the PID of the 
 1. Install `procstart` as a tool of the project, from the binaries on the [releases](https://github.com/knaka/procstart/releases) page:
 
    ```toml
-   [tools."http:procstart"]
-   version = "0.9.2"
-   url = 'https://github.com/knaka/procstart/releases/download/v{{ version }}/procstart-{{ os(macos="darwin") }}-{{ arch(x64="amd64") }}{{ os(macos=".tar.gz",linux=".tar.gz",windows=".zip") }}'
+   [tools]
+   "packslip:github.com/knaka/procstart" = "0.9.3"
    ```
 
 2. Set the PID of the mise process in `[env]`:
