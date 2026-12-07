@@ -6,6 +6,14 @@ A PID alone does not identify a process for long: once the process exits, the OS
 
 It needs no shell, no ps(1) on Windows, no PowerShell and no wmic, and it does not depend on the locale.
 
+## Why
+
+`procstart` was written to get an ID that is unique to one invocation of [mise](https://mise.jdx.dev/), the task runner. The tasks that one `mise run` starts, including the ones it runs as dependencies, can share a temporary directory to pass data to one another, if they all know a name for it that no other invocation uses.
+
+The PID of the mise process, `{{ mise_pid }}` in its configuration, is the same for all the tasks of one invocation, and differs between invocations running at the same time. But a later invocation can get the same PID, and then take a directory left behind by an earlier one for its own. Adding the start time of the process tells them apart.
+
+On Unix, `ps -o lstart= -p <pid>` gives the start time. On Windows, there was no good way: `wmic` is removed from recent Windows 11, PowerShell is slow to start for something run each time mise loads its configuration, and ps(1) of MSYS2 has no `-o`. Hence a small native program for every OS.
+
 ## Install
 
 ```console
@@ -41,6 +49,54 @@ The value is an unsigned integer that stays the same while the process runs. Its
 | Others, such as FreeBSD | `ps -o lstart= -p <pid>` in the C locale | seconds since the Unix epoch |
 
 On Windows, `procstart` opens the process with `PROCESS_QUERY_LIMITED_INFORMATION`, so it works for most processes of other users, too.
+
+## Using it with mise
+
+To give each invocation of mise an ID, `$INVOCATION_ID`, made of the PID of the mise process and its start time:
+
+1. Install `procstart` as a tool of the project, from the binaries on the [releases](https://github.com/knaka/procstart/releases) page:
+
+   ```toml
+   [tools."http:procstart"]
+   version = "0.9.1"
+   url = 'https://github.com/knaka/procstart/releases/download/v{{ version }}/procstart-{{ os(macos="Darwin",linux="Linux",windows="Windows") }}-{{ arch(x64="x86_64",arm64="arm64") }}{{ os(macos=".tar.gz",linux=".tar.gz",windows=".zip") }}'
+   ```
+
+2. Set the PID of the mise process in `[env]`:
+
+   ```toml
+   [env]
+   MISE_PID = "{{ mise_pid }}"
+   ```
+
+3. Save a script, such as `.mise/invocation-id.bash`, that adds the start time to it:
+
+   ```bash
+   if test -n "${MISE_PID-}" && command -v procstart >/dev/null 2>&1
+   then
+     start_time_c610080="$(procstart "$MISE_PID")" || return
+     export INVOCATION_ID="$MISE_PID-$start_time_c610080"
+   fi
+   ```
+
+4. Source the script in `[env]` with `tools = true`, after `MISE_PID`:
+
+   ```toml
+   [env]
+   MISE_PID = "{{ mise_pid }}"
+   _.source = [
+     { path = "{{ config_root }}/.mise/invocation-id.bash", tools = true },
+   ]
+   ```
+
+Then every task of one invocation gets the same `$INVOCATION_ID`, such as `75424-1796609724314609`, and can use, for example, `"${TMPDIR:-/tmp}/invocation-$INVOCATION_ID"` as the directory it shares with the other tasks.
+
+Why a script, and not `exec()` in `[env]`:
+
+- `INVOCATION_ID = '{{ mise_pid }}-{{ exec(command="procstart " ~ mise_pid) }}'` runs `procstart` each time mise loads its configuration, which `mise install` also does before `procstart` is installed. The command is not found, and mise fails, so it cannot even install `procstart`.
+- A script sourced with `tools = true` runs with the tools of mise on `$PATH`. Before `procstart` is installed, `command -v` fails, and the script leaves `$INVOCATION_ID` unset instead of failing.
+
+mise sources the script with Bash, so on Windows, Bash must be on `$PATH`, for example from Git for Windows or MSYS2.
 
 ## License
 
