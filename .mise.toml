@@ -18,6 +18,7 @@ file = "https://raw.githubusercontent.com/knaka/src/v0.9.14/.mise/tasks/funcs/bi
 [task_config]
 includes = [
   # Sort by filename: `awk -F/ '{print $NF "\t" $0}' | sort | cut -f2-`
-  "zip::https://github.com/knaka/src/releases/download/v0.9.5/mise-tasks-skills-bash.zip",
+  "zip::https://github.com/knaka/src/releases/download/v0.9.15/mise-tasks-releases-bash.zip",
   "zip::https://github.com/knaka/src/releases/download/v0.9.6/mise-tasks-shpp-bash.zip",
+  "zip::https://github.com/knaka/src/releases/download/v0.9.5/mise-tasks-skills-bash.zip",
 ]
