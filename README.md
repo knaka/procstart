@@ -69,13 +69,17 @@ To give each invocation of mise an ID, `$INVOCATION_ID`, made of the PID of the 
    MISE_PID = "{{ mise_pid }}"
    ```
 
-3. Save a script, such as `.mise/invocation-id.bash`, that adds the start time to it:
+3. Save a script, such as `.mise/invocation-id.bash`, that adds the start time to it, or uses the PID alone if `procstart` is not available:
 
    ```bash
-   if test -n "${MISE_PID-}" && command -v procstart >/dev/null 2>&1
+   if test -n "${MISE_PID-}"
    then
-     start_time_c610080="$(procstart "$MISE_PID")" || return
-     export INVOCATION_ID="$MISE_PID-$start_time_c610080"
+     if command -v procstart >/dev/null 2>&1 && start_time_c610080="$(procstart "$MISE_PID")"
+     then
+       export INVOCATION_ID="$MISE_PID-$start_time_c610080"
+     else
+       export INVOCATION_ID="$MISE_PID"
+     fi
    fi
    ```
 
@@ -94,7 +98,9 @@ Then every task of one invocation gets the same `$INVOCATION_ID`, such as `75424
 Why a script, and not `exec()` in `[env]`:
 
 - `INVOCATION_ID = '{{ mise_pid }}-{{ exec(command="procstart " ~ mise_pid) }}'` runs `procstart` each time mise loads its configuration, which `mise install` also does before `procstart` is installed. The command is not found, and mise fails, so it cannot even install `procstart`.
-- A script sourced with `tools = true` runs with the tools of mise on `$PATH`. Before `procstart` is installed, `command -v` fails, and the script leaves `$INVOCATION_ID` unset instead of failing.
+- A script sourced with `tools = true` runs with the tools of mise on `$PATH`, and can do without `procstart` when it is not there.
+
+`procstart` can be missing even in a project that lists it as a tool: some commands, such as `mise tasks`, load the configuration without installing the tools. The script then sets `$INVOCATION_ID` to the PID alone in place of leaving it unset, so that it is always set for the scripts sourced after it, which can rely on it. As a PID is reused, such an ID may name the directory of an earlier invocation, but only until `procstart` is installed.
 
 mise sources the script with Bash, whatever its shebang, so on Windows, it needs a POSIX Bash, such as that of Git for Windows or MSYS2. mise looks for Bash as it does for Bash tasks, also in the usual install locations not on `$PATH`, and `$MISE_BASH_PATH` names one to use. It never uses the WSL launcher, `C:\Windows\System32\bash.exe`. mise runs the script each time it computes the environment, so keep it fast and safe to run again; `procstart` starts quickly for this. See [`env._.source`](https://mise.jdx.dev/environments/#env-source) of the mise documentation.
 
